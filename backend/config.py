@@ -115,6 +115,9 @@ class PersistenceConfig(BaseSettings):
 
         return engine
 
+class CorsConfig(BaseSettings):
+    model_config = SettingsConfigDict(frozen=True)
+    origins: list[str] = ["http://localhost:5173"]
 
 # the question SERPs that batches are drawn from; under backend/resources/, which ships
 # with the code, so every annotator works from the same set
@@ -142,6 +145,7 @@ class Config(BaseSettings):
     ] = EsConfig()
     s3: S3Config = S3Config()
     persistence: PersistenceConfig = PersistenceConfig()
+    cors: CorsConfig = CorsConfig()
     # careful: env vars split at the first "_" (env_nested_max_split=1), so this section
     # can't be set from .env (QUESTION_SERPS_FILE_NAME -> question.serps_file_name);
     # APP_ENV=prod still switches the file through ENVIRONMENTS
