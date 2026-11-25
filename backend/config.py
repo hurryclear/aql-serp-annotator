@@ -20,9 +20,13 @@ ENVIRONMENTS: dict[str, dict[str, Any]] = {
         "data_path": DATA_ROOT / "test",
         "question_serps_file": "question_serps_test.jsonl",
     },
+    "dev": {
+        "data_path": DATA_ROOT / "dev",
+        "question_serps_file": "question_serps_dev.jsonl",
+    },
     "prod": {
         "data_path": DATA_ROOT / "prod",
-        "question_serps_file": "question_serps.jsonl",
+        "question_serps_file": "question_serps_prod.jsonl",
     },
 }
 
@@ -135,7 +139,7 @@ class Config(BaseSettings):
         env_nested_max_split=1,
     )
 
-    app_env: Literal["test", "prod"] = "test"
+    app_env: Literal["test", "dev", "prod"] = "dev"
 
     es: Annotated[
         EsConfig,
@@ -158,7 +162,7 @@ class Config(BaseSettings):
     def apply_environment_defaults(cls, data: Any) -> Any:
         if not isinstance(data, dict):
             return data
-        defaults = ENVIRONMENTS.get(data.get("app_env", "test"))
+        defaults = ENVIRONMENTS.get(data.get("app_env", "dev"))
         if defaults is None:  # unknown name: leave it to the Literal check to report
             return data
         data = dict(data)
