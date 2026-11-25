@@ -7,6 +7,7 @@ cd frontend
 npm install # for first time
 npm run dev
 ```
+Runs on <http://localhost:5173> (set in `vite.config.ts`; it stops if the port is taken). It calls the backend at `http://localhost:8000` unless `VITE_API_URL` in `frontend/.env` says otherwise (see `frontend/.env.example`).
 
 ## Database: SQLite, SQLAlchemy
 
@@ -16,8 +17,11 @@ npm run dev
 
 ```zsh
 cd backend
-uv run uvicorn app.main:app --reload
+cp .env.example .env
+uv run uvicorn main:app --reload
 ```
+
+Runs on <http://localhost:8000>; add `--port 8001` to change it, and set `VITE_API_URL` in the frontend to match. If the frontend runs somewhere other than `localhost:5173`, add its address to `CORS_ORIGINS` in `backend/.env`.
 
 ### Environments: test and prod
 
@@ -31,7 +35,7 @@ uv run uvicorn app.main:app --reload
 For real annotation, put `APP_ENV=prod` in `backend/.env`, or run once in prod:
 
 ```zsh
-APP_ENV=prod uv run uvicorn app.main:app --reload
+APP_ENV=prod uv run uvicorn main:app --reload
 ```
 
 The startup log shows which environment is running (`APP_ENV=… · data: …`).
