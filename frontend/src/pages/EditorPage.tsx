@@ -242,6 +242,7 @@ function EditorSession({
     setBlocks(blocks.filter((b) => b.index !== index));
     setNotice(null);
     changeDirty(true);
+    setAddType("");
   }
 
   function handleAdd() {
