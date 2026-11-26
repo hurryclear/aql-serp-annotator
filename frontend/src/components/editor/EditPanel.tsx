@@ -1,14 +1,16 @@
+import { useState } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import IconButton from "@mui/material/IconButton";
-import MenuItem from "@mui/material/MenuItem";
-import Select from "@mui/material/Select";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import CloseIcon from "@mui/icons-material/Close";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import EditIcon from "@mui/icons-material/Edit";
 import InlineError from "../InlineError";
+import CategoryPicker from "../workspace/CategoryPicker";
+import { pathLabel } from "../../workspace/categoryPicker";
 import { tokens } from "../../theme";
 import type { FeatureElement } from "../../types/workspace";
 import type { EditorBlock } from "../../types/editor";
@@ -21,7 +23,6 @@ type EditPanelProps = {
   featureElements: FeatureElement[];
   onChangeType: (index: number, featureElement: string) => void;
   onRemove: (index: number) => void;
-  addType: string;
   onAddTypeChange: (featureElement: string) => void;
   onAdd: () => void;
   onSave: () => void;
@@ -42,43 +43,6 @@ function SectionTitle({ children }: { children: string }) {
   );
 }
 
-function TypeSelect({
-  value,
-  featureElements,
-  onChange,
-  disabled,
-  placeholder,
-}: {
-  value: string;
-  featureElements: FeatureElement[];
-  onChange: (v: string) => void;
-  disabled?: boolean;
-  placeholder?: string;
-}) {
-  return (
-    <Select
-      size="small"
-      fullWidth
-      displayEmpty
-      value={value}
-      disabled={disabled}
-      onChange={(e) => onChange(e.target.value)}
-      sx={{ fontSize: 13 }}
-      renderValue={(v) =>
-        featureElements.find((t) => t.element_id === v)?.element_name ?? (
-          <span style={{ color: tokens.textMuted }}>{placeholder ?? v}</span>
-        )
-      }
-    >
-      {featureElements.map((t) => (
-        <MenuItem key={t.element_id} value={t.element_id} sx={{ fontSize: 13 }}>
-          {t.element_name}
-        </MenuItem>
-      ))}
-    </Select>
-  );
-}
-
 function EditPanel(props: EditPanelProps) {
   const {
     blocks,
@@ -86,7 +50,6 @@ function EditPanel(props: EditPanelProps) {
     featureElements,
     onChangeType,
     onRemove,
-    addType,
     onAddTypeChange,
     onAdd,
     onSave,
@@ -98,6 +61,13 @@ function EditPanel(props: EditPanelProps) {
     notice,
     busy,
   } = props;
+  // the saved block whose category is being changed (its four boxes are open), if any
+  const [editing, setEditing] = useState<number | null>(null);
+
+  const labelOf = (elementId: string) => {
+    const row = featureElements.find((r) => r.element_id === elementId);
+    return row ? pathLabel(row) : elementId; // an id from an older taxonomy: show it raw
+  };
 
   return (
     <Card
@@ -127,35 +97,49 @@ function EditPanel(props: EditPanelProps) {
             </Typography>
           )}
           {blocks.map((block, i) => (
-            <Stack
-              key={block.index}
-              direction="row"
-              spacing={0.5}
-              sx={{ alignItems: "center" }}
-            >
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ width: 22 }}
-              >
-                #{i + 1}
-              </Typography>
-              <TypeSelect
-                value={block.type}
-                featureElements={featureElements}
-                onChange={(t) => onChangeType(block.index, t)}
-                disabled={busy}
-              />
-              <IconButton
-                size="small"
-                aria-label="Delete feature"
-                onClick={() => onRemove(block.index)}
-                disabled={busy}
-                sx={{ p: 0.25 }}
-              >
-                <CloseIcon sx={{ fontSize: 16 }} />
-              </IconButton>
-            </Stack>
+            <Box key={block.index}>
+              <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+                <Typography variant="caption" color="text.secondary" sx={{ width: 22 }}>
+                  #{i + 1}
+                </Typography>
+                <Typography variant="body2" sx={{ flex: 1, fontSize: 13 }}>
+                  {labelOf(block.type)}
+                </Typography>
+                <IconButton
+                  size="small"
+                  aria-label="Change category"
+                  onClick={() => setEditing(editing === block.index ? null : block.index)}
+                  disabled={busy}
+                  sx={{ p: 0.25, ...(editing === block.index && { color: tokens.accentText }) }}
+                >
+                  <EditIcon sx={{ fontSize: 15 }} />
+                </IconButton>
+                <IconButton
+                  size="small"
+                  aria-label="Delete feature"
+                  onClick={() => onRemove(block.index)}
+                  disabled={busy}
+                  sx={{ p: 0.25 }}
+                >
+                  <CloseIcon sx={{ fontSize: 16 }} />
+                </IconButton>
+              </Stack>
+              {editing === block.index && (
+                <Box sx={{ pl: "26px", pt: 0.5, pb: 0.75 }}>
+                  {/* starts at the block's category; a complete new choice applies and closes */}
+                  <CategoryPicker
+                    featureElements={featureElements}
+                    initialElementId={block.type}
+                    onChange={(id) => {
+                      if (id && id !== block.type) {
+                        onChangeType(block.index, id);
+                        setEditing(null);
+                      }
+                    }}
+                  />
+                </Box>
+              )}
+            </Box>
           ))}
           {unplaced > 0 && (
             <InlineError>
@@ -213,15 +197,14 @@ function EditPanel(props: EditPanelProps) {
           >
             2. Choose a category, then add
           </Typography>
-          <Stack direction="row" spacing={0.75}>
-            <TypeSelect
-              value={addType}
+          <Stack spacing={0.75}>
+            {/* keyed by the block count: after Add the boxes start empty again */}
+            <CategoryPicker
+              key={blocks.length}
               featureElements={featureElements}
-              onChange={onAddTypeChange}
-              disabled={busy}
-              placeholder="Category…"
+              onChange={(id) => onAddTypeChange(id ?? "")}
             />
-            <Button variant="outlined" onClick={onAdd} disabled={busy}>
+            <Button variant="outlined" fullWidth onClick={onAdd} disabled={busy}>
               Add
             </Button>
           </Stack>

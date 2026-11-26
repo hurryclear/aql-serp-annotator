@@ -5,6 +5,12 @@ export type Selection = { type: string; subtype: string; element: string };
 
 export const EMPTY_SELECTION: Selection = { type: "", subtype: "", element: "" };
 
+// the boxes' state for an already-saved choice (the editor); empty if the id isn't in the taxonomy
+export function selectionOf(rows: FeatureElement[], elementId: string | null | undefined): Selection {
+  const row = rows.find((r) => r.element_id === elementId);
+  return row ? { type: row.type, subtype: row.subtype, element: row.element } : EMPTY_SELECTION;
+}
+
 // a choice in box 1 (search), box 3 (subtype) or box 4 (element):
 // the levels it fills in, plus the text shown for it
 export type LevelOption = Selection & { label: string };

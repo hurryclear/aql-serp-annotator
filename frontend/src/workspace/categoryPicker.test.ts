@@ -8,6 +8,7 @@ import {
   elementOptions,
   resolveSelection,
   searchOptions,
+  selectionOf,
   subtypeOptions,
   typeOptions,
 } from "./categoryPicker";
@@ -89,4 +90,14 @@ test("resolves only a complete choice: the deepest level that exists is filled",
   expect(id("zero_click_answers", "", "")).toBeNull(); // subtype still missing
   expect(id("exploration_features", "", "")).toBeNull(); // element still missing
   expect(id("", "", "")).toBeNull();
+});
+
+test("a saved id fills the boxes it came from; an unknown id leaves them empty", () => {
+  expect(selectionOf(ROWS, "zero_click_answers:quick_answer:")).toEqual({
+    type: "zero_click_answers",
+    subtype: "quick_answer",
+    element: "",
+  });
+  expect(selectionOf(ROWS, "not-in-the-taxonomy")).toEqual(EMPTY_SELECTION);
+  expect(selectionOf(ROWS, null)).toEqual(EMPTY_SELECTION);
 });

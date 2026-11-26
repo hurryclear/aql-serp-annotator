@@ -5,7 +5,6 @@ import TextField from "@mui/material/TextField";
 import { rankOptions } from "../rankOptions";
 import type { FeatureElement } from "../../types/workspace";
 import {
-  EMPTY_SELECTION,
   chooseOption,
   chooseSubtype,
   chooseType,
@@ -13,6 +12,7 @@ import {
   humanize,
   resolveSelection,
   searchOptions,
+  selectionOf,
   subtypeOptions,
   typeOptions,
   type LevelOption,
@@ -23,6 +23,8 @@ type CategoryPickerProps = {
   featureElements: FeatureElement[];
   // the chosen taxonomy row's id, or null while the choice isn't complete
   onChange: (elementId: string | null) => void;
+  // the boxes start filled with this row (the editor changing a saved block); empty if left out
+  initialElementId?: string | null;
 };
 
 // shared by all four boxes: Enter picks the highlighted option and leaves the box,
@@ -49,8 +51,8 @@ const sameLevels = (a: Selection, b: Selection) =>
 
 // Type → subtype → element, in four boxes you can type into. Box 1 searches names at
 // every level; picking anywhere fills the boxes above, and changing a box clears the ones below.
-function CategoryPicker({ featureElements, onChange }: CategoryPickerProps) {
-  const [selection, setSelection] = useState<Selection>(EMPTY_SELECTION);
+function CategoryPicker({ featureElements, onChange, initialElementId }: CategoryPickerProps) {
+  const [selection, setSelection] = useState<Selection>(() => selectionOf(featureElements, initialElementId));
 
   function update(next: Selection) {
     setSelection(next);

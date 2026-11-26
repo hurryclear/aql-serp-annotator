@@ -312,7 +312,6 @@ function EditorSession({
         featureElements={featureElements}
         onChangeType={handleChangeType}
         onRemove={handleRemove}
-        addType={addType}
         onAddTypeChange={setAddType}
         onAdd={handleAdd}
         onSave={handleSave}
