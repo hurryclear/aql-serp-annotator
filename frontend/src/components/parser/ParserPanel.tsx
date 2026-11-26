@@ -12,22 +12,22 @@ import InlineError from "../InlineError";
 import { tokens } from "../../theme";
 import type { ParserOutput, TryOutput } from "../../types/parser";
 
-// one feature type annotated on this SERP: its blocks and what they're linked to
+// one feature element annotated on this SERP: its blocks and what they're linked to
 export type TypeOnSerp = {
-  featureType: string;
+  featureElement: string;
   blocks: { node: number | null; parserId: string | null }[];
 };
 
 // the last xpath tried on this SERP, and what it found
-export type TryResult = { featureType: string; xpath: string; output: TryOutput };
+export type TryResult = { featureElement: string; xpath: string; output: TryOutput };
 
 type ParserPanelProps = {
   types: TypeOnSerp[];
-  labels: Record<string, string>; // feature type id -> label
+  labels: Record<string, string>; // feature element id -> label
   parsers: ParserOutput[];        // the provider's parsers, every type and year
   result: TryResult | null;
-  onTry: (featureType: string, xpath: string) => void;
-  onSaveNew: (featureType: string, xpath: string) => Promise<boolean>;
+  onTry: (featureElement: string, xpath: string) => void;
+  onSaveNew: (featureElement: string, xpath: string) => Promise<boolean>;
   onUse: (parserId: string) => void;
   onDelete: (parserId: string) => void;
   message: string | null;
@@ -53,7 +53,7 @@ function ParserPanel(props: ParserPanelProps) {
           <Typography variant="body2" color="text.secondary">This SERP has no annotated feature blocks.</Typography>
         )}
         {types.map((t) => (
-          <TypeSection key={t.featureType} {...props} type={t} label={labels[t.featureType] ?? t.featureType} />
+          <TypeSection key={t.featureElement} {...props} type={t} label={labels[t.featureElement] ?? t.featureElement} />
         ))}
       </Stack>
       {(message || notice) && (
@@ -69,15 +69,15 @@ function usedOn(parser: ParserOutput): string {
   return parser.serps === 0 ? "not linked to any SERP" : `used on ${parser.serps} SERP(s) · ${parser.years.join(", ")}`;
 }
 
-// one feature type on this SERP: which parser its blocks use, and a box to try, reuse or save one
+// one feature element on this SERP: which parser its blocks use, and a box to try, reuse or save one
 function TypeSection(props: ParserPanelProps & { type: TypeOnSerp; label: string }) {
   const { type, label, parsers, result, onTry, onSaveNew, onUse, onDelete, busy } = props;
-  const candidates = parsers.filter((p) => p.feature_type === type.featureType);
+  const candidates = parsers.filter((p) => p.feature_element === type.featureElement);
   const [text, setText] = useState("");
   const xpath = text.trim();
   // the box's text is an existing parser's xpath: "use it"; anything else is a new xpath
   const picked = candidates.find((p) => p.xpath === xpath) ?? null;
-  const shown = result?.featureType === type.featureType ? result : null;
+  const shown = result?.featureElement === type.featureElement ? result : null;
 
   return (
     <Box sx={{ borderTop: `0.5px solid ${tokens.border}`, pt: 1.25 }}>
@@ -121,7 +121,7 @@ function TypeSection(props: ParserPanelProps & { type: TypeOnSerp; label: string
       )}
 
       <Stack direction="row" spacing={0.75} sx={{ mt: 1, alignItems: "center" }}>
-        <Button size="small" variant="outlined" disabled={busy || !xpath} onClick={() => onTry(type.featureType, xpath)}>
+        <Button size="small" variant="outlined" disabled={busy || !xpath} onClick={() => onTry(type.featureElement, xpath)}>
           Parse this SERP
         </Button>
         {picked ? (
@@ -136,7 +136,7 @@ function TypeSection(props: ParserPanelProps & { type: TypeOnSerp; label: string
             size="small"
             variant="contained"
             disabled={busy || !xpath}
-            onClick={async () => { if (await onSaveNew(type.featureType, xpath)) setText(""); }}
+            onClick={async () => { if (await onSaveNew(type.featureElement, xpath)) setText(""); }}
           >
             Save as new parser
           </Button>

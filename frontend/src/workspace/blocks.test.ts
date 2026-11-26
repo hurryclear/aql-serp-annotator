@@ -53,11 +53,11 @@ test("markAccepted then unmarkAccepted restores the element", () => {
   markAccepted(el, 3, "knowledge_panel");
   expect(el.className).toBe("kp aqlqa-sf-accepted");
   expect(el.getAttribute("aqlqa-sf-index")).toBe("3");
-  expect(el.getAttribute("aqlqa-sf-type")).toBe("knowledge_panel");
+  expect(el.getAttribute("aqlqa-sf-element")).toBe("knowledge_panel");
   unmarkAccepted(doc, 3);
   expect(el.className).toBe("kp");
   expect(el.hasAttribute("aqlqa-sf-index")).toBe(false);
-  expect(el.hasAttribute("aqlqa-sf-type")).toBe(false);
+  expect(el.hasAttribute("aqlqa-sf-element")).toBe(false);
 });
 
 test("injectOutlineStyles is idempotent", () => {
@@ -76,8 +76,8 @@ test("showParsed outlines exactly the found elements, replacing the last result"
 });
 
 test("showSavedBlocks highlights every typed element in page order", () => {
-  const doc = docWith('<div aqlqa-sf-type="kp">a</div><p>x</p><div aqlqa-sf-type="ads">b</div>');
+  const doc = docWith('<div aqlqa-sf-element="kp">a</div><p>x</p><div aqlqa-sf-element="ads">b</div>');
   showSavedBlocks(doc);
   const accepted = [...doc.querySelectorAll(".aqlqa-sf-accepted")];
-  expect(accepted.map((e) => [e.getAttribute("aqlqa-sf-index"), e.getAttribute("aqlqa-sf-type")])).toEqual([["1", "kp"], ["2", "ads"]]);
+  expect(accepted.map((e) => [e.getAttribute("aqlqa-sf-index"), e.getAttribute("aqlqa-sf-element")])).toEqual([["1", "kp"], ["2", "ads"]]);
 });

@@ -12,9 +12,9 @@ logger = logging.getLogger(__name__)
 # our own attributes in a snapshot, prefixed with the project name so they never
 # clash with the SERP's own attributes
 NODE_ATTR = "aqlqa-node"     # every element's number, written once when the snapshot is cached
-TYPE_ATTR = "aqlqa-sf-type"  # on a marked element: its feature type
+ELEMENT_ATTR = "aqlqa-sf-element"  # on a marked element: its feature element
 # No feature id in the page: the n-th element (in page order) with
-# aqlqa-sf-type="T" is the Feature row with feature_type T and id
+# aqlqa-sf-element="T" is the Feature row with feature_element T and id
 # uuid5(serp_id:T:n), so the id can always be recomputed from the page.
 
 
@@ -65,32 +65,32 @@ def xpath_nodes(html_str: str, xpath: str) -> list[int]:
 
 
 def marked_nodes(html_str: str) -> list[tuple[int, str]]:
-    """(node number, feature type) of every marked element, in page order."""
+    """(node number, feature element) of every marked element, in page order."""
     root = _parse(html_str)
     return [
-        (int(element.get(NODE_ATTR)), element.get(TYPE_ATTR))
+        (int(element.get(NODE_ATTR)), element.get(ELEMENT_ATTR))
         for element in root.iter(etree.Element)
-        if element.get(TYPE_ATTR) is not None and element.get(NODE_ATTR) is not None
+        if element.get(ELEMENT_ATTR) is not None and element.get(NODE_ATTR) is not None
     ]
 
 
 def mark_features(html_str: str, marks: list[tuple[int, str]], clear_old: bool = False) -> str:
-    """Write aqlqa-sf-type onto the elements with these numbers.
+    """Write aqlqa-sf-element onto the elements with these numbers.
 
-    marks: (node number, feature type) per feature. clear_old removes every
-    existing aqlqa-sf-type first, as when an edited annotation replaces the old
+    marks: (node number, feature element) per feature. clear_old removes every
+    existing aqlqa-sf-element first, as when an edited annotation replaces the old
     one. Raises InvalidMarkError if a number isn't in the snapshot.
     """
     root = _parse(html_str)
     if clear_old:
         for element in root.iter(etree.Element):
-            element.attrib.pop(TYPE_ATTR, None)
+            element.attrib.pop(ELEMENT_ATTR, None)
     by_number = {element.get(NODE_ATTR): element for element in root.iter(etree.Element)}
-    for node, feature_type in marks:
+    for node, feature_element in marks:
         element = by_number.get(str(node))
         if element is None:
             raise InvalidMarkError(f"element {node} is not in this SERP's snapshot")
-        element.set(TYPE_ATTR, feature_type)
+        element.set(ELEMENT_ATTR, feature_element)
     return _serialize(root)
 
 

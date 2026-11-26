@@ -11,5 +11,5 @@ class Feature(Base):
     __tablename__ = "feature"
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
     serp_id: Mapped[UUID] = mapped_column(ForeignKey("annotation.serp_id"))
-    feature_type: Mapped[str]
+    feature_element: Mapped[str]
     parser_id: Mapped[UUID | None] = mapped_column(ForeignKey("parser.id"))

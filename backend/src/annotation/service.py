@@ -30,9 +30,9 @@ from exceptions import (
 PROVIDER_NAMES = {provider_id: name for name, provider_id in PROVIDERS.items()}
 
 
-def feature_id(serp_id: UUID, feature_type: str, n: int) -> UUID:
+def feature_id(serp_id: UUID, feature_element: str, n: int) -> UUID:
     """Deterministic id: the n-th block of this type on this SERP always gets the same id."""
-    return uuid5(NAMESPACE_FEATURE, f"{serp_id}:{feature_type}:{n}")
+    return uuid5(NAMESPACE_FEATURE, f"{serp_id}:{feature_element}:{n}")
 
 
 def build_features(
@@ -51,12 +51,12 @@ def build_features(
     seen: Counter[str] = Counter()
     features = []
     for input_feature in sorted(input_features, key=lambda f: f.node):
-        seen[input_feature.feature_type] += 1
-        n = seen[input_feature.feature_type]
+        seen[input_feature.feature_element] += 1
+        n = seen[input_feature.feature_element]
         feature = Feature(
-            id=feature_id(serp_id, input_feature.feature_type, n),
+            id=feature_id(serp_id, input_feature.feature_element, n),
             serp_id=serp_id,
-            feature_type=input_feature.feature_type,
+            feature_element=input_feature.feature_element,
             parser_id=None,  # filled in later, during parser development
         )
         features.append((feature, input_feature.node))
@@ -72,7 +72,7 @@ def create_annotation(
 
     Writes one Annotation row (provider/language/year come from the question
     SERPs file, not from the browser), one Feature row per block, and marks each
-    block in the SERP's snapshot with aqlqa-sf-type. The page holds no ids: the
+    block in the SERP's snapshot with aqlqa-sf-element. The page holds no ids: the
     n-th element of a type in page order is that type's Feature n (see
     build_features). An empty feature list is valid: it means "this SERP has no
     features".
@@ -98,7 +98,7 @@ def create_annotation(
             )
         marked_html = mark_features(
             snapshot,
-            [(node, feature.feature_type) for feature, node in features],
+            [(node, feature.feature_element) for feature, node in features],
         )
 
     with SessionLocal() as session:
@@ -162,16 +162,16 @@ def list_groups() -> list[AnnotationGroup]:
 
 
 def list_annotations(
-    provider_id: str, year: int | None = None, feature_type: str | None = None
+    provider_id: str, year: int | None = None, feature_element: str | None = None
 ) -> list[AnnotationSummary]:
 
     with SessionLocal() as session:
         query = session.query(Annotation).filter_by(provider=provider_id)
         if year is not None:
             query = query.filter_by(year=year)
-        if feature_type is not None:
+        if feature_element is not None:
             with_type = session.query(Feature.serp_id).filter_by(
-                feature_type=feature_type
+                feature_element=feature_element
             )
             query = query.filter(Annotation.serp_id.in_(with_type))
         annotations = query.order_by(Annotation.year, Annotation.created_at).all()
@@ -200,14 +200,14 @@ def _features_in_page_order(serp_id: UUID, rows: list[Feature]) -> list[FeatureO
     snapshot = get_serp_html(serp_id)
     seen: Counter[str] = Counter()
     ordered: list[FeatureOutput] = []
-    for node, feature_type in (marked_nodes(snapshot) if snapshot else []):
-        seen[feature_type] += 1
-        row = by_id.pop(feature_id(serp_id, feature_type, seen[feature_type]), None)
+    for node, feature_element in (marked_nodes(snapshot) if snapshot else []):
+        seen[feature_element] += 1
+        row = by_id.pop(feature_id(serp_id, feature_element, seen[feature_element]), None)
         if row is not None:
             ordered.append(
                 FeatureOutput(
                     id=row.id,
-                    feature_type=row.feature_type,
+                    feature_element=row.feature_element,
                     node=node,
                     parser_id=row.parser_id,
                 )
@@ -217,7 +217,7 @@ def _features_in_page_order(serp_id: UUID, rows: list[Feature]) -> list[FeatureO
         ordered.append(
             FeatureOutput(
                 id=row.id,
-                feature_type=row.feature_type,
+                feature_element=row.feature_element,
                 node=None,
                 parser_id=row.parser_id,
             )
@@ -264,7 +264,7 @@ def replace_annotation(
     # prepared before the database is touched, so a bad element number stops the save
     marked_html = (
         mark_features(
-            snapshot, [(node, f.feature_type) for f, node in features], clear_old=True
+            snapshot, [(node, f.feature_element) for f, node in features], clear_old=True
         )
         if snapshot is not None
         else None

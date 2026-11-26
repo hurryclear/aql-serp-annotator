@@ -8,7 +8,7 @@ const STYLE_ID = "fb-annotation-styles";
 // the backend numbers every element of the snapshot; the save sends this number
 const NODE_ATTR = "aqlqa-node";
 // the same attribute the backend writes into the saved snapshot, shown here right away
-const TYPE_ATTR = "aqlqa-sf-type";
+const ELEMENT_ATTR = "aqlqa-sf-element";
 // parser development: an element the xpath being tried finds
 const PARSED = "aqlqa-sf-parsed";
 
@@ -29,11 +29,11 @@ export function findMarkedElement(doc: Document): MarkResult {
   return { element, node };
 }
 
-export function markAccepted(element: Element, index: number, featureType: string): void {
+export function markAccepted(element: Element, index: number, featureElement: string): void {
   element.classList.remove(TESTING);
   element.classList.add(ACCEPTED);
   element.setAttribute(INDEX_ATTR, String(index));
-  element.setAttribute(TYPE_ATTR, featureType);
+  element.setAttribute(ELEMENT_ATTR, featureElement);
 }
 
 export function unmarkAccepted(doc: Document, index: number): void {
@@ -41,7 +41,7 @@ export function unmarkAccepted(doc: Document, index: number): void {
   if (!element) return;
   element.classList.remove(ACCEPTED);
   element.removeAttribute(INDEX_ATTR);
-  element.removeAttribute(TYPE_ATTR);
+  element.removeAttribute(ELEMENT_ATTR);
   if (element.classList.length === 0) element.removeAttribute("class");
 }
 
@@ -51,15 +51,15 @@ export function elementByNode(doc: Document, node: number): Element | null {
 }
 
 // the editor: change an accepted block's type in the page
-export function setBlockType(doc: Document, index: number, featureType: string): void {
-  doc.querySelector(`[${INDEX_ATTR}="${index}"]`)?.setAttribute(TYPE_ATTR, featureType);
+export function setBlockType(doc: Document, index: number, featureElement: string): void {
+  doc.querySelector(`[${INDEX_ATTR}="${index}"]`)?.setAttribute(ELEMENT_ATTR, featureElement);
 }
 
 // the editor and parser development: highlight a saved annotation's blocks
 // (every element the snapshot marks with a type) as accepted, numbered in page order
 export function showSavedBlocks(doc: Document): void {
-  doc.querySelectorAll(`[${TYPE_ATTR}]`).forEach((element, i) => {
-    markAccepted(element, i + 1, element.getAttribute(TYPE_ATTR) ?? "");
+  doc.querySelectorAll(`[${ELEMENT_ATTR}]`).forEach((element, i) => {
+    markAccepted(element, i + 1, element.getAttribute(ELEMENT_ATTR) ?? "");
   });
 }
 
@@ -92,7 +92,7 @@ export function injectOutlineStyles(doc: Document): void {
     `.${ACCEPTED} { outline: 2px solid #4CAF50 !important; outline-offset: 2px;` +
     ` background-color: rgba(76, 175, 80, 0.1) !important; opacity: 0.7; transition: all 0.3s ease; }\n` +
     // a small label with the type at the start of each accepted block
-    `.${ACCEPTED}[${TYPE_ATTR}]::before { content: attr(${TYPE_ATTR}); display: inline-block;` +
+    `.${ACCEPTED}[${ELEMENT_ATTR}]::before { content: attr(${ELEMENT_ATTR}); display: inline-block;` +
     ` margin: 0 6px 2px 0; padding: 0 5px; border-radius: 3px; background: #4CAF50; color: #fff;` +
     ` font: 500 11px/1.6 -apple-system, BlinkMacSystemFont, sans-serif; }\n` +
     // parser development: a blue ring around whatever the xpath finds, drawn

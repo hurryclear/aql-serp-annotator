@@ -18,7 +18,7 @@ export type AnnotationSummary = {
 
 export type FeatureOutput = {
   id: string;
-  feature_type: string;
+  feature_element: string;
   node: number | null; // null: saved before element marking existed, so not on the page
   parser_id: string | null;
 };

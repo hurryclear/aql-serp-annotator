@@ -25,7 +25,7 @@ SERP_A, SERP_B, SERP_C = (UUID(r["serp"]) for r in (A, B, C))
 # nodes: html 1, body 2, div.kp 3, p 4, div.kp 5, div.ad 6; the first kp div and the ad are annotated
 PAGE = ('<html><body><div class="kp">a</div><p>x</p>'
         '<div class="kp">b</div><div class="ad">c</div></body></html>')
-FEATURES = [{"feature_type": "kp", "node": 3}, {"feature_type": "ads", "node": 6}]
+FEATURES = [{"feature_element": "kp", "node": 3}, {"feature_element": "ads", "node": 6}]
 
 
 @pytest.fixture
@@ -50,21 +50,21 @@ def annotated(client):
         s.commit()
 
 
-def try_(client, xpath, serp=SERP_A, feature_type="kp"):
-    return client.post("/parsers/try", json={"serp_id": str(serp), "feature_type": feature_type, "xpath": xpath})
+def try_(client, xpath, serp=SERP_A, feature_element="kp"):
+    return client.post("/parsers/try", json={"serp_id": str(serp), "feature_element": feature_element, "xpath": xpath})
 
 
-def save(client, xpath, serp=SERP_A, feature_type="kp"):
-    return client.post("/parsers", json={"serp_id": str(serp), "feature_type": feature_type, "xpath": xpath})
+def save(client, xpath, serp=SERP_A, feature_element="kp"):
+    return client.post("/parsers", json={"serp_id": str(serp), "feature_element": feature_element, "xpath": xpath})
 
 
 def use(client, parser_id, serp):
     return client.put(f"/parsers/{parser_id}/serps/{serp}")
 
 
-def parser_of(serp, feature_type="kp", n=1):
+def parser_of(serp, feature_element="kp", n=1):
     with SessionLocal() as s:
-        return s.get(Feature, feature_id(serp, feature_type, n)).parser_id
+        return s.get(Feature, feature_id(serp, feature_element, n)).parser_id
 
 
 # ---- trying ----------------------------------------------------------------
@@ -119,9 +119,9 @@ def test_use_an_existing_parser_on_a_serp_of_another_year(client):
 def test_list_by_provider_and_type_spans_every_year(client):
     parser_id = save(client, "//div[@class='kp']").json()["id"]
     use(client, parser_id, SERP_B)
-    listed = client.get("/parsers", params={"provider_id": A["provider"], "feature_type": "kp"}).json()
+    listed = client.get("/parsers", params={"provider_id": A["provider"], "feature_element": "kp"}).json()
     assert [(p["id"], p["serps"]) for p in listed] == [(parser_id, 2)]
-    assert client.get("/parsers", params={"provider_id": A["provider"], "feature_type": "ads"}).json() == []
+    assert client.get("/parsers", params={"provider_id": A["provider"], "feature_element": "ads"}).json() == []
 
 
 def test_using_another_parser_replaces_a_blocks_link(client):
@@ -133,7 +133,7 @@ def test_using_another_parser_replaces_a_blocks_link(client):
 
 
 def test_use_is_refused_when_the_parser_finds_nothing_or_is_another_providers(client):
-    ad_parser = save(client, "//div[@class='ad']", feature_type="ads").json()["id"]
+    ad_parser = save(client, "//div[@class='ad']", feature_element="ads").json()["id"]
     with SessionLocal() as s:  # make it miss on B: its xpath now points nowhere
         s.get(Parser, UUID(ad_parser)).xpath = "//table"
         s.commit()

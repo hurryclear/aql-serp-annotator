@@ -11,7 +11,7 @@ export type TryOutput = {
 export type ParserOutput = {
   id: string;
   provider_id: string;
-  feature_type: string;
+  feature_element: string;
   xpath: string;
   created_at: string;
   updated_at: string;
@@ -28,7 +28,7 @@ export type LinkOutput = {
 export type ParserSummary = {
   provider_id: string;
   provider_name: string;
-  feature_type: string;
+  feature_element: string;
   features: number;
   parsers: number;
 }

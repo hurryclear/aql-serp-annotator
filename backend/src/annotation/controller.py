@@ -54,9 +54,9 @@ def groups() -> list[AnnotationGroup]:
 def list_all(
     provider_id: str,
     year: int | None = None,
-    feature_type: str | None = None
+    feature_element: str | None = None
 ) -> list[AnnotationSummary]:
-    return list_annotations(provider_id, year, feature_type)
+    return list_annotations(provider_id, year, feature_element)
 
 
 @router.get("/{serp_id}")

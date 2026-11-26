@@ -29,7 +29,7 @@ def _snapshot(serp_id: UUID) -> str:
     return snapshot
 
 
-def try_xpath(serp_id: UUID, feature_type: str, xpath: str) -> TryOutput:
+def try_xpath(serp_id: UUID, feature_element: str, xpath: str) -> TryOutput:
     """Compare what the xpath finds on one SERP with its annotated blocks of this type.
 
     Both sides are aqlqa-node numbers read from the same snapshot, so "found"
@@ -38,7 +38,7 @@ def try_xpath(serp_id: UUID, feature_type: str, xpath: str) -> TryOutput:
     """
     snapshot = _snapshot(serp_id)
     found = set(xpath_nodes(snapshot, xpath))
-    annotated = {node for node, t in marked_nodes(snapshot) if t == feature_type}
+    annotated = {node for node, t in marked_nodes(snapshot) if t == feature_element}
     return TryOutput(
         serp_id=serp_id,
         found=sorted(found),
@@ -48,7 +48,7 @@ def try_xpath(serp_id: UUID, feature_type: str, xpath: str) -> TryOutput:
     )
 
 
-def _found_blocks(serp_id: UUID, feature_type: str, xpath: str) -> list[tuple[int, UUID]]:
+def _found_blocks(serp_id: UUID, feature_element: str, xpath: str) -> list[tuple[int, UUID]]:
     """(aqlqa-node, Feature id) of this SERP's annotated blocks of the type that the xpath finds.
 
     A block's row comes from the page-order rule: the n-th element marked with
@@ -59,7 +59,7 @@ def _found_blocks(serp_id: UUID, feature_type: str, xpath: str) -> list[tuple[in
     blocks: list[tuple[int, UUID]] = []
     n = 0
     for node, t in marked_nodes(snapshot):
-        if t != feature_type:
+        if t != feature_element:
             continue
         n += 1
         if node in found:
@@ -85,7 +85,7 @@ def _output(session, parser: Parser) -> ParserOutput:
     return ParserOutput(
         id=parser.id,
         provider_id=parser.provider,
-        feature_type=parser.feature_type,
+        feature_element=parser.feature_element,
         xpath=parser.xpath,
         created_at=parser.created_at,
         updated_at=parser.updated_at,
@@ -94,15 +94,15 @@ def _output(session, parser: Parser) -> ParserOutput:
     )
 
 
-def list_parsers(provider_id: str, feature_type: str | None = None) -> list[ParserOutput]:
-    """A provider's parsers, of every year, optionally of one feature type."""
+def list_parsers(provider_id: str, feature_element: str | None = None) -> list[ParserOutput]:
+    """A provider's parsers, of every year, optionally of one feature element."""
     with SessionLocal() as session:
         query = session.query(Parser).filter_by(provider=provider_id)
-        if feature_type is not None:
-            query = query.filter_by(feature_type=feature_type)
+        if feature_element is not None:
+            query = query.filter_by(feature_element=feature_element)
         return [
             _output(session, p)
-            for p in query.order_by(Parser.feature_type, Parser.created_at).all()
+            for p in query.order_by(Parser.feature_element, Parser.created_at).all()
         ]
 
 
@@ -110,20 +110,20 @@ def summary_parsers() -> list[ParserSummary]:
 
     with SessionLocal() as session:
         feature_table = (
-            session.query(Annotation.provider, Feature.feature_type, Feature.parser_id)
+            session.query(Annotation.provider, Feature.feature_element, Feature.parser_id)
             .select_from(Feature)
             .join(Annotation, Feature.serp_id == Annotation.serp_id)
             .all()
         )
 
-        parser_table = session.query(Parser.provider, Parser.feature_type)
+        parser_table = session.query(Parser.provider, Parser.feature_element)
 
         # Counter({('f205…', 'exploration_features'): 2, ('f205…', 'featured_snippet'): 1})
         features_counter = Counter(
-            (row.provider, row.feature_type) for row in feature_table
+            (row.provider, row.feature_element) for row in feature_table
         )
         parsers_counter = Counter(
-            (row.provider, row.feature_type) for row in parser_table
+            (row.provider, row.feature_element) for row in parser_table
         )
 
         def name(provider_id: str) -> str:
@@ -137,23 +137,23 @@ def summary_parsers() -> list[ParserSummary]:
             ParserSummary(
                 provider_id=provider_id,
                 provider_name=name(provider_id),
-                feature_type=feature_type,
-                features=features_counter[(provider_id, feature_type)],
-                parsers=parsers_counter[(provider_id, feature_type)],
+                feature_element=feature_element,
+                features=features_counter[(provider_id, feature_element)],
+                parsers=parsers_counter[(provider_id, feature_element)],
             )
-            for provider_id, feature_type in pairs
+            for provider_id, feature_element in pairs
         ]
 
 
-def _next_parser_id(session, provider_id: str, year: int, feature_type: str) -> UUID:
-    """uuid5(provider:year:feature_type:k) with the smallest free k.
+def _next_parser_id(session, provider_id: str, year: int, feature_element: str) -> UUID:
+    """uuid5(provider:year:feature_element:k) with the smallest free k.
 
     The year is the one of the SERP the parser was designed on; it only makes
     the id unique, the parser itself can be used on any year.
     """
     k = 1
     while True:
-        parser_id = uuid5(NAMESPACE_FEATURE_PARSER, f"{provider_id}:{year}:{feature_type}:{k}")
+        parser_id = uuid5(NAMESPACE_FEATURE_PARSER, f"{provider_id}:{year}:{feature_element}:{k}")
         if session.get(Parser, parser_id) is None:
             return parser_id
         k += 1
@@ -166,21 +166,21 @@ def _link(session, parser_id: UUID, feature_ids: list[UUID]) -> None:
     )
 
 
-def create_parser(serp_id: UUID, feature_type: str, xpath: str) -> ParserOutput:
+def create_parser(serp_id: UUID, feature_element: str, xpath: str) -> ParserOutput:
     """Save an xpath that works on this SERP as a new parser, linked to the blocks it finds there.
 
     Raises AnnotationNotFoundError, ParserFindsNothingError (it must find at
     least one annotated block of the type), InvalidXPathError and InvalidMarkError.
     """
-    blocks = _found_blocks(serp_id, feature_type, xpath)
+    blocks = _found_blocks(serp_id, feature_element, xpath)
     if not blocks:
         raise ParserFindsNothingError("the xpath finds none of this SERP's annotated blocks of this type")
     with SessionLocal() as session:
         annotation = _annotation(session, serp_id)
         parser = Parser(
-            id=_next_parser_id(session, annotation.provider, annotation.year, feature_type),
+            id=_next_parser_id(session, annotation.provider, annotation.year, feature_element),
             provider=annotation.provider,
-            feature_type=feature_type,
+            feature_element=feature_element,
             xpath=xpath,
             created_by="",  # no annotator names for parsers yet; the column stays for later
         )
@@ -205,7 +205,7 @@ def link_parser(parser_id: UUID, serp_id: UUID) -> LinkOutput:
         annotation = _annotation(session, serp_id)
         if annotation.provider != parser.provider:
             raise ParserFindsNothingError("this parser belongs to another provider")
-        blocks = _found_blocks(serp_id, parser.feature_type, parser.xpath)
+        blocks = _found_blocks(serp_id, parser.feature_element, parser.xpath)
         if not blocks:
             raise ParserFindsNothingError("this parser finds none of this SERP's annotated blocks of its type")
         _link(session, parser.id, [fid for _, fid in blocks])

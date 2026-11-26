@@ -7,7 +7,7 @@ from pydantic import BaseModel
 # POST /parsers/try: run an xpath on one SERP
 class TryInput(BaseModel):
     serp_id: UUID
-    feature_type: str
+    feature_element: str
     xpath: str
 
 
@@ -21,16 +21,17 @@ class TryOutput(BaseModel):
 
 
 # POST /parsers: an xpath that works on this SERP becomes a new parser
+# TODO Should I include serp's year?
 class ParserInput(BaseModel):
     serp_id: UUID  # the SERP it was designed on: its blocks get linked
-    feature_type: str
+    feature_element: str
     xpath: str
 
 
 class ParserOutput(BaseModel):
     id: UUID
     provider_id: str
-    feature_type: str
+    feature_element: str
     xpath: str
     created_at: datetime
     updated_at: datetime
@@ -47,6 +48,6 @@ class LinkOutput(BaseModel):
 class ParserSummary(BaseModel):
     provider_id: str
     provider_name: str
-    feature_type: str
+    feature_element: str
     features: int
     parsers: int

@@ -11,7 +11,7 @@ class Parser(Base):
     __tablename__ = "parser"
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
     provider: Mapped[str]  # id
-    feature_type: Mapped[str]
+    feature_element: Mapped[str]
     xpath: Mapped[str]
     created_by: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC))

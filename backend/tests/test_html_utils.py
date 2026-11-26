@@ -28,7 +28,7 @@ def test_mark_features_marks_only_the_numbered_elements():
     numbered = number_elements("<html><body><div>a</div><div>b</div></body></html>")
     marked = mark_features(numbered, [(4, "knowledge_panel")])
     assert '<div aqlqa-node="3">a</div>' in marked
-    assert '<div aqlqa-node="4" aqlqa-sf-type="knowledge_panel">b</div>' in marked
+    assert '<div aqlqa-node="4" aqlqa-sf-element="knowledge_panel">b</div>' in marked
 
 
 def test_mark_features_refuses_an_unknown_number():

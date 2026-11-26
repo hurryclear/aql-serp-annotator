@@ -3,7 +3,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 class FeatureInput(BaseModel):
-    feature_type: str
+    feature_element: str
     # the aqlqa-node number of the element the annotator marked, read off the page
     node: int = Field(ge=1)
 
@@ -26,7 +26,7 @@ class AnnotationPatch(BaseModel):
 
 class FeatureOutput(BaseModel):
     id: UUID
-    feature_type: str
+    feature_element: str
     # the marked element's aqlqa-node; None for annotations saved before marking existed
     node: int | None
     parser_id: UUID | None

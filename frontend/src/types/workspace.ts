@@ -23,9 +23,9 @@ export type WorkspaceState = SerpQuery & {
   createdBy: string;
 };
 
-export type FeatureType = {
-  id: string;
-  label: string;
+export type FeatureElement = {
+  element_id: string;
+  element_name: string;
 };
 
 // a block accepted on the current SERP, not saved yet
@@ -38,6 +38,6 @@ export type AcceptedBlock = {
 
 // one feature as POST /annotations expects it
 export type FeatureInput = {
-  feature_type: string;
+  feature_element: string;
   node: number;
 };

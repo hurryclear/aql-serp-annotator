@@ -26,9 +26,9 @@ Model genuine resources (things with identity and a stored representation) RESTf
 
 The old `/serp-ids` route filtered against a global session object set earlier via CLI arguments. The new design has no server-side session — filters (`provider`, `year`, `language`) are passed as query params on every request.
 
-### Domain vocabulary: "category" → "feature type"
+### Domain vocabulary: "category" → "feature element"
 
-The taxonomy of SERP feature blocks was called "categories" throughout the old code (`serp_features_taxonomy.json`'s `categories` key, response field `"{provider} Feature Block Categories"`). Going forward the term is **feature type**. This ADR only decides the route name (`/features/type`); aligning the taxonomy file's key, response field names, and frontend labels to match is deferred implementation work, not done as part of this decision.
+The taxonomy of SERP feature blocks was called "categories" throughout the old code (`serp_features_taxonomy.json`'s `categories` key, response field `"{provider} Feature Block Categories"`). Going forward the term is **feature element**. Since 2026-11-26 the taxonomy follows the original taxonomy paper's three levels, Type → Subtype → Element (`resources/serp_features_taxonomy.jsonl`, one line per element), and annotators pick an element, so the saved value and every field that holds it are named `feature_element`. (Before that the term was "feature type", from when the taxonomy was a flat list.)
 
 ### Route table
 
@@ -39,11 +39,11 @@ The taxonomy of SERP feature blocks was called "categories" throughout the old c
 | `GET` | `/serps/{serp_id}/annotation` | Fetch a SERP's saved annotation (404 if none exists) |
 | `POST` | `/serps/{serp_id}/annotation` | Save (or overwrite) a SERP's annotation |
 | `POST` | `/xpath` | Test an XPath expression against a marked HTML snippet |
-| `GET` | `/features/type` | Get the feature-type taxonomy |
+| `GET` | `/feature-elements` | Get the feature-element taxonomy (`element_id` + `element_name` per element) |
 
-`annotation` is nested under `/serps/{serp_id}` because it's a genuine sub-resource of a specific SERP (one annotation per SERP, tied to that SERP's lifecycle). `xpath` and `features/type` are top-level: `xpath` because it isn't attached to any stored SERP, `features/type` because it's independent reference data with no relationship to any particular SERP.
+`annotation` is nested under `/serps/{serp_id}` because it's a genuine sub-resource of a specific SERP (one annotation per SERP, tied to that SERP's lifecycle). `xpath` and `feature-elements` are top-level: `xpath` because it isn't attached to any stored SERP, `feature-elements` because it's independent reference data with no relationship to any particular SERP.
 
-**Open question, not yet resolved:** bare `/features` (no `/type` suffix) is reserved as a resource name but has no route registered under it yet — there's no defined meaning for `GET /features` today. It may eventually hold actual `FeatureBlock` instances (parser/annotation output), which would make `/features/type` read as "the taxonomy sub-resource of features," parallel to how `annotation` nests under a specific SERP. Confirm that reading, or that `/features` should stay undefined until a concrete use appears.
+**Resolved (2026-11-26):** the taxonomy has its own top-level name, `/feature-elements`, rather than being a sub-resource of `/features`. So bare `/features` stays free: it has no route today, and may later hold actual feature instances (parser/annotation output) if a concrete use appears.
 
 ### Tentative: `/validation`
 
@@ -56,7 +56,7 @@ A placeholder for comparing parsed extraction results against ground truth (`val
 - `GET /annotation` (UI-serving) has no replacement — the React frontend owns UI serving entirely, per ADR 0001.
 - No `DELETE` route for annotations. The old code never had one and nothing in current requirements needs it; adding it now would be speculative (YAGNI). Revisit if a reset/clear workflow becomes a real need.
 - Router file layout: `serps.py` holds both the SERP and annotation routes (annotation nests under `/serps/{serp_id}`, so it stays with the resource it belongs to); `xpath.py` and `features.py` are separate files for the two unnested resources.
-- Aligning "category" → "feature type" outside of the route name (taxonomy file, response fields, frontend labels) is deferred implementation work.
+- "Feature element" is used everywhere: taxonomy file, response fields, database columns, query params and frontend labels (aligned 2026-11-26).
 
 ## Out of scope (deferred to later decisions)
 

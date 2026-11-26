@@ -14,12 +14,22 @@ import TopBar from "../components/workspace/TopBar";
 import SerpFrame from "../components/workspace/SerpFrame";
 import StepPanel from "../components/workspace/StepPanel";
 import DoneCard from "../components/workspace/DoneCard";
-import { getFeatureTypes } from "../api/featureTypes";
+import { getFeatureElements } from "../api/featureElements";
 import { getSerpHtml } from "../api/serps";
 import { createAnnotation } from "../api/annotations";
-import { findMarkedElement, injectOutlineStyles, markAccepted, unmarkAccepted } from "../workspace/blocks";
+import {
+  findMarkedElement,
+  injectOutlineStyles,
+  markAccepted,
+  unmarkAccepted,
+} from "../workspace/blocks";
 import { shortcutFor, type ShortcutAction } from "../workspace/shortcuts";
-import type { AcceptedBlock, FeatureInput, FeatureType, WorkspaceState } from "../types/workspace";
+import type {
+  AcceptedBlock,
+  FeatureInput,
+  FeatureElement,
+  WorkspaceState,
+} from "../types/workspace";
 
 // the SERP ids only arrive as router state from the start page; a reload or a
 // pasted URL loses them (ADR 0005), so there's nothing to annotate
@@ -32,7 +42,10 @@ function AnnotationPage() {
       <CenteredCard>
         <Typography variant="body1" color="text.secondary">
           This batch isn't open in this tab anymore. Start a new one from the{" "}
-          <Link component={RouterLink} to="/">start page</Link>.
+          <Link component={RouterLink} to="/">
+            start page
+          </Link>
+          .
         </Typography>
       </CenteredCard>
     );
@@ -41,30 +54,57 @@ function AnnotationPage() {
   return <Workspace key={location.key} {...state} />;
 }
 
-function Workspace({ serpIds, createdBy, provider, language, year }: WorkspaceState) {
+function Workspace({
+  serpIds,
+  createdBy,
+  provider,
+  language,
+  year,
+}: WorkspaceState) {
   const navigate = useNavigate();
   const [position, setPosition] = useState(0);
-  const [featureTypes, setFeatureTypes] = useState<FeatureType[]>([]);
+  const [featureElements, setFeatureElements] = useState<FeatureElement[]>([]);
   const [typesError, setTypesError] = useState<string | null>(null);
 
   useEffect(() => {
-    getFeatureTypes()
-      .then(setFeatureTypes)
-      .catch(() => setTypesError("Couldn't load the categories. Reload the page to try again."));
+    getFeatureElements()
+      .then(setFeatureElements)
+      .catch(() =>
+        setTypesError(
+          "Couldn't load the categories. Reload the page to try again.",
+        ),
+      );
   }, []);
 
-  if (position >= serpIds.length) return <DoneCard total={serpIds.length} onBack={() => navigate("/")} />;
+  if (position >= serpIds.length)
+    return <DoneCard total={serpIds.length} onBack={() => navigate("/")} />;
 
   const serpId = serpIds[position];
   return (
-    <Box sx={{ height: "100%", display: "flex", flexDirection: "column", gap: 1.25, p: 1.25 }}>
-      <TopBar position={position + 1} total={serpIds.length} serpId={serpId} provider={provider} language={language} year={year} onExit={() => navigate("/")} />
+    <Box
+      sx={{
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        gap: 1.25,
+        p: 1.25,
+      }}
+    >
+      <TopBar
+        position={position + 1}
+        total={serpIds.length}
+        serpId={serpId}
+        provider={provider}
+        language={language}
+        year={year}
+        onExit={() => navigate("/")}
+      />
       {/* keyed by SERP: React starts a fresh session (empty blocks, no message) for every SERP */}
       <SerpSession
         key={serpId}
         createdBy={createdBy}
         serpId={serpId}
-        featureTypes={featureTypes}
+        featureElements={featureElements}
         typesError={typesError}
         onDone={() => setPosition((p) => p + 1)}
       />
@@ -74,7 +114,10 @@ function Workspace({ serpIds, createdBy, provider, language, year }: WorkspaceSt
 
 // listens for the 1-4 shortcuts on the page or inside the SERP iframe (key presses
 // inside an iframe never reach the outer window); returns the cleanup
-function listenForShortcuts(target: Window | Document, actionRef: RefObject<(action: ShortcutAction) => void>) {
+function listenForShortcuts(
+  target: Window | Document,
+  actionRef: RefObject<(action: ShortcutAction) => void>,
+) {
   const onKeyDown = (event: Event) => {
     const action = shortcutFor(event as KeyboardEvent);
     if (action) {
@@ -89,12 +132,18 @@ function listenForShortcuts(target: Window | Document, actionRef: RefObject<(act
 type SerpSessionProps = {
   createdBy: string;
   serpId: string;
-  featureTypes: FeatureType[];
+  featureElements: FeatureElement[];
   typesError: string | null;
   onDone: () => void;
 };
 
-function SerpSession({ createdBy, serpId, featureTypes, typesError, onDone }: SerpSessionProps) {
+function SerpSession({
+  createdBy,
+  serpId,
+  featureElements: featureElements,
+  typesError,
+  onDone,
+}: SerpSessionProps) {
   const [html, setHtml] = useState<string | null>(null);
   const [serpError, setSerpError] = useState<string | null>(null);
   const [selectedType, setSelectedType] = useState<string | null>(null);
@@ -110,14 +159,22 @@ function SerpSession({ createdBy, serpId, featureTypes, typesError, onDone }: Se
   // the keydown listeners are attached once, so they call whatever this ref holds now
   const actionRef = useRef<(action: ShortcutAction) => void>(() => {});
 
-  const nextIndex = accepted.reduce((max, block) => Math.max(max, block.index), 0) + 1;
+  const nextIndex =
+    accepted.reduce((max, block) => Math.max(max, block.index), 0) + 1;
 
   useEffect(() => {
     let cancelled = false;
     getSerpHtml(serpId)
-      .then((page) => { if (!cancelled) setHtml(page); })
-      .catch(() => { if (!cancelled) setSerpError("This SERP couldn't be loaded. Skip it to continue."); });
-    return () => { cancelled = true; };
+      .then((page) => {
+        if (!cancelled) setHtml(page);
+      })
+      .catch(() => {
+        if (!cancelled)
+          setSerpError("This SERP couldn't be loaded. Skip it to continue.");
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [serpId]);
 
   useEffect(() => listenForShortcuts(window, actionRef), []);
@@ -149,8 +206,13 @@ function SerpSession({ createdBy, serpId, featureTypes, typesError, onDone }: Se
       return;
     }
     markAccepted(result.element, nextIndex, selectedType);
-    const label = featureTypes.find((type) => type.id === selectedType)?.label ?? selectedType;
-    setAccepted([...accepted, { index: nextIndex, type: selectedType, label, node: result.node }]);
+    const label =
+      featureElements.find((type) => type.element_id === selectedType)
+        ?.element_name ?? selectedType;
+    setAccepted([
+      ...accepted,
+      { index: nextIndex, type: selectedType, label, node: result.node },
+    ]);
     setSelectedType(null);
     setMessage(null);
   }
@@ -184,7 +246,12 @@ function SerpSession({ createdBy, serpId, featureTypes, typesError, onDone }: Se
       setMessage("No blocks accepted. Use No blocks if this SERP has none.");
       return;
     }
-    submit(accepted.map((block) => ({ feature_type: block.type, node: block.node })));
+    submit(
+      accepted.map((block) => ({
+        feature_element: block.type,
+        node: block.node,
+      })),
+    );
   }
 
   function handleNoBlocks() {
@@ -215,7 +282,7 @@ function SerpSession({ createdBy, serpId, featureTypes, typesError, onDone }: Se
       <SerpFrame html={html} error={serpError} onReady={handleReady} />
       <StepPanel
         blockNumber={nextIndex}
-        featureTypes={featureTypes}
+        featureElements={featureElements}
         selectedType={selectedType}
         onSelectType={setSelectedType}
         onAccept={handleAccept}
@@ -230,12 +297,23 @@ function SerpSession({ createdBy, serpId, featureTypes, typesError, onDone }: Se
       <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)}>
         <DialogContent>
           <DialogContentText>
-            Throw away {accepted.length} accepted {accepted.length === 1 ? "block" : "blocks"} and save this SERP as having none?
+            Throw away {accepted.length} accepted{" "}
+            {accepted.length === 1 ? "block" : "blocks"} and save this SERP as
+            having none?
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button variant="outlined" onClick={() => setConfirmOpen(false)}>Cancel</Button>
-          <Button variant="outlined" sx={{ color: "error.main" }} onClick={() => { setConfirmOpen(false); submit([]); }}>
+          <Button variant="outlined" onClick={() => setConfirmOpen(false)}>
+            Cancel
+          </Button>
+          <Button
+            variant="outlined"
+            sx={{ color: "error.main" }}
+            onClick={() => {
+              setConfirmOpen(false);
+              submit([]);
+            }}
+          >
             Save as no blocks
           </Button>
         </DialogActions>

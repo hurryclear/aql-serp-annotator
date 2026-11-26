@@ -12,23 +12,41 @@ import InlineError from "../components/InlineError";
 import TopBar from "../components/workspace/TopBar";
 import SerpFrame from "../components/workspace/SerpFrame";
 import EditPanel from "../components/editor/EditPanel";
-import { getFeatureTypes } from "../api/featureTypes";
+import { getFeatureElements } from "../api/featureElements";
 import { getSerpHtml } from "../api/serps";
-import { getAnnotation, listAnnotations, replaceAnnotation, setGroundTruth } from "../api/annotations";
-import { elementByNode, findMarkedElement, injectOutlineStyles, markAccepted, setBlockType, unmarkAccepted } from "../workspace/blocks";
-import type { FeatureType } from "../types/workspace";
-import type { AnnotationOutput, AnnotationSummary, EditorBlock } from "../types/editor";
+import {
+  getAnnotation,
+  listAnnotations,
+  replaceAnnotation,
+  setGroundTruth,
+} from "../api/annotations";
+import {
+  elementByNode,
+  findMarkedElement,
+  injectOutlineStyles,
+  markAccepted,
+  setBlockType,
+  unmarkAccepted,
+} from "../workspace/blocks";
+import type { FeatureElement } from "../types/workspace";
+import type {
+  AnnotationOutput,
+  AnnotationSummary,
+  EditorBlock,
+} from "../types/editor";
 
 // /editor/:providerId/:year — go through one group's annotated SERPs, one at a time
 function EditorPage() {
   const { providerId = "", year = "" } = useParams();
   const navigate = useNavigate();
   // the home page passes the provider's name along; after a reload, show the id's start
-  const providerName = (useLocation().state as { provider?: string } | null)?.provider ?? providerId.slice(0, 8);
+  const providerName =
+    (useLocation().state as { provider?: string } | null)?.provider ??
+    providerId.slice(0, 8);
   const [serps, setSerps] = useState<AnnotationSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [position, setPosition] = useState(0);
-  const [featureTypes, setFeatureTypes] = useState<FeatureType[]>([]);
+  const [featureElements, setFeatureElements] = useState<FeatureElement[]>([]);
   const [dirty, setDirty] = useState(false);
   // where to go once the annotator agrees to drop unsaved changes
   const [pendingMove, setPendingMove] = useState<(() => void) | null>(null);
@@ -36,8 +54,16 @@ function EditorPage() {
   useEffect(() => {
     listAnnotations(providerId, Number(year))
       .then(setSerps)
-      .catch(() => setError("Couldn't load this group. Check that the backend is running, then reload."));
-    getFeatureTypes().then(setFeatureTypes).catch(() => setError("Couldn't load the categories. Reload the page to try again."));
+      .catch(() =>
+        setError(
+          "Couldn't load this group. Check that the backend is running, then reload.",
+        ),
+      );
+    getFeatureElements()
+      .then(setFeatureElements)
+      .catch(() =>
+        setError("Couldn't load the categories. Reload the page to try again."),
+      );
   }, [providerId, year]);
 
   // unsaved edits are lost when the SERP changes, so ask first
@@ -46,20 +72,42 @@ function EditorPage() {
     else action();
   }
 
-  if (error) return <CenteredCard><InlineError>{error}</InlineError></CenteredCard>;
-  if (serps === null) return <CenteredCard><Typography color="text.secondary">Loading…</Typography></CenteredCard>;
+  if (error)
+    return (
+      <CenteredCard>
+        <InlineError>{error}</InlineError>
+      </CenteredCard>
+    );
+  if (serps === null)
+    return (
+      <CenteredCard>
+        <Typography color="text.secondary">Loading…</Typography>
+      </CenteredCard>
+    );
   if (serps.length === 0) {
     return (
       <CenteredCard>
-        <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>This group has no annotations.</Typography>
-        <Button variant="outlined" fullWidth onClick={() => navigate("/")}>Back to start</Button>
+        <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
+          This group has no annotations.
+        </Typography>
+        <Button variant="outlined" fullWidth onClick={() => navigate("/")}>
+          Back to start
+        </Button>
       </CenteredCard>
     );
   }
 
   const serpId = serps[position].serp_id;
   return (
-    <Box sx={{ height: "100%", display: "flex", flexDirection: "column", gap: 1.25, p: 1.25 }}>
+    <Box
+      sx={{
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        gap: 1.25,
+        p: 1.25,
+      }}
+    >
       <TopBar
         position={position + 1}
         total={serps.length}
@@ -72,17 +120,31 @@ function EditorPage() {
         exitLabel="Back to start"
       />
       {/* keyed by SERP: every SERP starts from its saved state */}
-      <EditorSession key={serpId} serpId={serpId} featureTypes={featureTypes} onDirtyChange={setDirty} />
+      <EditorSession
+        key={serpId}
+        serpId={serpId}
+        featureElements={featureElements}
+        onDirtyChange={setDirty}
+      />
       <Dialog open={pendingMove !== null} onClose={() => setPendingMove(null)}>
         <DialogContent>
-          <DialogContentText>This SERP has unsaved changes. Leave it and lose them?</DialogContentText>
+          <DialogContentText>
+            This SERP has unsaved changes. Leave it and lose them?
+          </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button variant="outlined" onClick={() => setPendingMove(null)}>Stay</Button>
+          <Button variant="outlined" onClick={() => setPendingMove(null)}>
+            Stay
+          </Button>
           <Button
             variant="outlined"
             sx={{ color: "error.main" }}
-            onClick={() => { const action = pendingMove; setPendingMove(null); setDirty(false); action?.(); }}
+            onClick={() => {
+              const action = pendingMove;
+              setPendingMove(null);
+              setDirty(false);
+              action?.();
+            }}
           >
             Leave without saving
           </Button>
@@ -94,11 +156,15 @@ function EditorPage() {
 
 type EditorSessionProps = {
   serpId: string;
-  featureTypes: FeatureType[];
+  featureElements: FeatureElement[];
   onDirtyChange: (dirty: boolean) => void;
 };
 
-function EditorSession({ serpId, featureTypes, onDirtyChange }: EditorSessionProps) {
+function EditorSession({
+  serpId,
+  featureElements,
+  onDirtyChange,
+}: EditorSessionProps) {
   const [html, setHtml] = useState<string | null>(null);
   const [serpError, setSerpError] = useState<string | null>(null);
   const [annotation, setAnnotation] = useState<AnnotationOutput | null>(null);
@@ -117,12 +183,22 @@ function EditorSession({ serpId, featureTypes, onDirtyChange }: EditorSessionPro
   useEffect(() => {
     let cancelled = false;
     getSerpHtml(serpId)
-      .then((page) => { if (!cancelled) setHtml(page); })
-      .catch(() => { if (!cancelled) setSerpError("This SERP couldn't be loaded."); });
+      .then((page) => {
+        if (!cancelled) setHtml(page);
+      })
+      .catch(() => {
+        if (!cancelled) setSerpError("This SERP couldn't be loaded.");
+      });
     getAnnotation(serpId)
-      .then((a) => { if (!cancelled) setAnnotation(a); })
-      .catch(() => { if (!cancelled) setMessage("Couldn't load this annotation."); });
-    return () => { cancelled = true; };
+      .then((a) => {
+        if (!cancelled) setAnnotation(a);
+      })
+      .catch(() => {
+        if (!cancelled) setMessage("Couldn't load this annotation.");
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [serpId]);
 
   function changeDirty(value: boolean) {
@@ -141,19 +217,22 @@ function EditorSession({ serpId, featureTypes, onDirtyChange }: EditorSessionPro
     placedRef.current = true;
     const placed: EditorBlock[] = [];
     annotation.features.forEach((feature) => {
-      const element = feature.node === null ? null : elementByNode(doc, feature.node);
+      const element =
+        feature.node === null ? null : elementByNode(doc, feature.node);
       if (!element || feature.node === null) return;
       const index = placed.length + 1;
-      markAccepted(element, index, feature.feature_type);
-      placed.push({ index, type: feature.feature_type, node: feature.node });
+      markAccepted(element, index, feature.feature_element);
+      placed.push({ index, type: feature.feature_element, node: feature.node });
     });
     setBlocks(placed);
     setUnplaced(annotation.features.length - placed.length);
   }, [doc, annotation]);
 
-  function handleChangeType(index: number, featureType: string) {
-    if (doc) setBlockType(doc, index, featureType);
-    setBlocks(blocks.map((b) => (b.index === index ? { ...b, type: featureType } : b)));
+  function handleChangeType(index: number, featureElement: string) {
+    if (doc) setBlockType(doc, index, featureElement);
+    setBlocks(
+      blocks.map((b) => (b.index === index ? { ...b, type: featureElement } : b)),
+    );
     setNotice(null);
     changeDirty(true);
   }
@@ -171,7 +250,10 @@ function EditorSession({ serpId, featureTypes, onDirtyChange }: EditorSessionPro
     if ("error" in result) return setMessage(result.error);
     if (!addType) return setMessage("Choose a category first.");
     markAccepted(result.element, nextIndex, addType);
-    setBlocks([...blocks, { index: nextIndex, type: addType, node: result.node }]);
+    setBlocks([
+      ...blocks,
+      { index: nextIndex, type: addType, node: result.node },
+    ]);
     setAddType("");
     setMessage(null);
     setNotice(null);
@@ -182,7 +264,10 @@ function EditorSession({ serpId, featureTypes, onDirtyChange }: EditorSessionPro
     setBusy(true);
     setMessage(null);
     try {
-      const saved = await replaceAnnotation(serpId, blocks.map((b) => ({ feature_type: b.type, node: b.node })));
+      const saved = await replaceAnnotation(
+        serpId,
+        blocks.map((b) => ({ feature_element: b.type, node: b.node })),
+      );
       setAnnotation(saved);
       setUnplaced(0);
       changeDirty(false);
@@ -198,14 +283,21 @@ function EditorSession({ serpId, featureTypes, onDirtyChange }: EditorSessionPro
   // that's what gets confirmed; unconfirming touches no features, so it always works
   async function handleToggleGroundTruth() {
     const confirm = !(annotation?.ground_truth ?? false);
-    if (confirm && dirty) return setMessage("Save your changes before confirming.");
+    if (confirm && dirty)
+      return setMessage("Save your changes before confirming.");
     setBusy(true);
     setMessage(null);
     try {
       setAnnotation(await setGroundTruth(serpId, confirm));
-      setNotice(confirm ? "Confirmed as ground truth." : "No longer ground truth.");
+      setNotice(
+        confirm ? "Confirmed as ground truth." : "No longer ground truth.",
+      );
     } catch {
-      setMessage(confirm ? "Confirming failed. Try again." : "Unconfirming failed. Try again.");
+      setMessage(
+        confirm
+          ? "Confirming failed. Try again."
+          : "Unconfirming failed. Try again.",
+      );
     } finally {
       setBusy(false);
     }
@@ -217,7 +309,7 @@ function EditorSession({ serpId, featureTypes, onDirtyChange }: EditorSessionPro
       <EditPanel
         blocks={blocks}
         unplaced={unplaced}
-        featureTypes={featureTypes}
+        featureElements={featureElements}
         onChangeType={handleChangeType}
         onRemove={handleRemove}
         addType={addType}
