@@ -18,6 +18,7 @@ import {
   listAnnotationsOfType,
 } from "../api/annotations";
 import { getFeatureElements } from "../api/featureElements";
+import { pathLabel } from "../workspace/categoryPicker";
 import {
   createParser,
   deleteParser,
@@ -69,7 +70,7 @@ function ParserPage() {
     getFeatureElements()
       .then((types) =>
         setLabels(
-          Object.fromEntries(types.map((t) => [t.element_id, t.element_name])),
+          Object.fromEntries(types.map((t) => [t.element_id, pathLabel(t)])),
         ),
       )
       .catch(() => setLoadError("Couldn't load the categories."));
