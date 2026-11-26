@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { ParserOutput, ParserSummary } from "../../types/parser";
 import { getParserSummary, listParsers } from "../../api/parsers";
 import { getFeatureElements } from "../../api/featureElements";
+import { pathLabel } from "../../workspace/categoryPicker";
 import { filterSummary } from "./parserSummary";
 import {
   Box,
@@ -37,7 +38,7 @@ function ParserGroups({ provider }: { provider: string }) {
     getFeatureElements()
       .then((types) =>
         setLabels(
-          Object.fromEntries(types.map((t) => [t.element_id, t.element_name])),
+          Object.fromEntries(types.map((t) => [t.element_id, pathLabel(t)])),
         ),
       )
       .catch(() => {});
