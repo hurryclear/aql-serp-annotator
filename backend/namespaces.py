@@ -2,4 +2,5 @@ from uuid import uuid5, NAMESPACE_URL
 
 NAMESPACE_AQLQA = uuid5(NAMESPACE_URL, "aqlqa")
 NAMESPACE_FEATURE = uuid5(NAMESPACE_AQLQA, "feature")
+NAMESPACE_FEATURE_ELEMENT = uuid5(NAMESPACE_AQLQA, "feature_element")
 NAMESPACE_FEATURE_PARSER = uuid5(NAMESPACE_AQLQA, "feature_parser")
