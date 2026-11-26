@@ -23,9 +23,13 @@ export type WorkspaceState = SerpQuery & {
   createdBy: string;
 };
 
+// one selectable entry of the taxonomy; "" for a level it doesn't use
 export type FeatureElement = {
   element_id: string;
   element_name: string;
+  type: string;
+  subtype: string;
+  element: string;
 };
 
 // a block accepted on the current SERP, not saved yet

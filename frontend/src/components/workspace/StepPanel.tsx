@@ -7,6 +7,7 @@ import Typography from "@mui/material/Typography";
 import CloseIcon from "@mui/icons-material/Close";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import Kbd from "./Kbd";
+import CategoryPicker from "./CategoryPicker";
 import InlineError from "../InlineError";
 import { tokens } from "../../theme";
 import type { AcceptedBlock, FeatureElement } from "../../types/workspace";
@@ -16,8 +17,7 @@ const MARK_COMMAND = "$0.classList.add('aqlqa-sf-testing')";
 type StepPanelProps = {
   blockNumber: number;
   featureElements: FeatureElement[];
-  selectedType: string | null;
-  onSelectType: (id: string) => void;
+  onSelectType: (id: string | null) => void;
   onAccept: () => void;
   accepted: AcceptedBlock[];
   onRemove: (index: number) => void;
@@ -40,7 +40,6 @@ function StepPanel(props: StepPanelProps) {
   const {
     blockNumber,
     featureElements,
-    selectedType,
     onSelectType,
     onAccept,
     accepted,
@@ -105,38 +104,12 @@ function StepPanel(props: StepPanelProps) {
 
         <Box>
           <StepTitle>2. Choose a category</StepTitle>
-          <Box
-            sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 0.75 }}
-          >
-            {featureElements.map((type) => {
-              const selected = type.element_id === selectedType;
-              return (
-                <Button
-                  key={type.element_id}
-                  variant="outlined"
-                  onClick={() => onSelectType(type.element_id)}
-                  sx={{
-                    minHeight: 0,
-                    py: 0.75,
-                    px: 0.5,
-                    fontSize: 12,
-                    lineHeight: 1.3,
-                    ...(selected && {
-                      bgcolor: tokens.accentBg,
-                      color: tokens.accentText,
-                      borderColor: tokens.accentBorder,
-                      "&:hover": {
-                        bgcolor: tokens.accentBg,
-                        borderColor: tokens.accentBorder,
-                      },
-                    }),
-                  }}
-                >
-                  {type.element_name}
-                </Button>
-              );
-            })}
-          </Box>
+          {/* keyed by block number: after Accept the boxes start empty for the next block */}
+          <CategoryPicker
+            key={blockNumber}
+            featureElements={featureElements}
+            onChange={onSelectType}
+          />
         </Box>
 
         <Button variant="outlined" fullWidth onClick={onAccept} disabled={busy}>

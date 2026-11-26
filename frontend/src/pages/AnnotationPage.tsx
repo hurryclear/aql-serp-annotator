@@ -15,6 +15,7 @@ import SerpFrame from "../components/workspace/SerpFrame";
 import StepPanel from "../components/workspace/StepPanel";
 import DoneCard from "../components/workspace/DoneCard";
 import { getFeatureElements } from "../api/featureElements";
+import { pathLabel } from "../workspace/categoryPicker";
 import { getSerpHtml } from "../api/serps";
 import { createAnnotation } from "../api/annotations";
 import {
@@ -206,9 +207,8 @@ function SerpSession({
       return;
     }
     markAccepted(result.element, nextIndex, selectedType);
-    const label =
-      featureElements.find((type) => type.element_id === selectedType)
-        ?.element_name ?? selectedType;
+    const row = featureElements.find((r) => r.element_id === selectedType);
+    const label = row ? pathLabel(row) : selectedType;
     setAccepted([
       ...accepted,
       { index: nextIndex, type: selectedType, label, node: result.node },
@@ -283,7 +283,6 @@ function SerpSession({
       <StepPanel
         blockNumber={nextIndex}
         featureElements={featureElements}
-        selectedType={selectedType}
         onSelectType={setSelectedType}
         onAccept={handleAccept}
         accepted={accepted}
